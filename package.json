@@ -21,7 +21,7 @@
     "@types/express": "^5.0.6",
     "@types/node": "^25.2.3",
     "@types/rpio": "^2.4.6",
-    "concurrently": "^9.2.1",
+    "concurrently": "^9.2.5",
     "daisyui": "^5.5.18",
     "nodemon": "^3.1.11",
     "tsx": "^4.21.0",

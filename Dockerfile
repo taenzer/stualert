@@ -34,6 +34,17 @@ RUN npm ci --omit=dev
 # built output
 COPY --from=build /app/dist ./dist
 
+# Version (Release-Tag) und Build-Zeit (Unix-Sekunden), von der Pipeline gesetzt.
+# Am Ende, damit sie den Layer-Cache nicht entwerten.
+ARG APP_VERSION=dev
+ARG BUILD_DATE=0
+ENV APP_VERSION=${APP_VERSION} \
+    BUILD_DATE=${BUILD_DATE}
+LABEL org.opencontainers.image.title="stualert" \
+      org.opencontainers.image.version="${APP_VERSION}" \
+      org.opencontainers.image.source="https://github.com/taenzer/stualert" \
+      com.centurylinklabs.watchtower.enable="true"
+
 EXPOSE 3000
 
 # Health-Check: alle 30s prüfen, 10s Timeout, 3 Versuche, 40s Start-Verzögerung

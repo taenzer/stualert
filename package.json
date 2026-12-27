@@ -36,6 +36,6 @@
     "reconnecting-websocket": "^4.4.0",
     "rpio": "^2.4.2",
     "tailwindcss": "^4.1.18",
-    "ws": "^8.19.0"
+    "ws": "^8.23.0"
   }
 }

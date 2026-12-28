@@ -32,7 +32,7 @@
     "@tailwindcss/vite": "^4.1.18",
     "@types/ws": "^8.18.1",
     "express": "^5.2.1",
-    "preact": "^10.26.9",
+    "preact": "^11.0.0",
     "reconnecting-websocket": "^4.4.0",
     "rpio": "^2.4.2",
     "tailwindcss": "^4.1.18",

@@ -19,6 +19,10 @@
 name: Deploy
 
 on:
+  # Update-Branches von Renovate: gleicher Build, gleiche Tests, aber kein Push in die Registry.
+  # Erst wenn dieser Lauf grün ist, übernimmt Renovate das Update nach main.
+  push:
+    branches: ['renovate/**']
   release:
     types: [published]
   workflow_dispatch:
@@ -75,6 +79,9 @@ jobs:
             release) [ "$RELEASE_AUTHOR" = "$OWNER" ] || fail "Release von $RELEASE_AUTHOR: nur $OWNER darf deployen." ;;
             workflow_dispatch) [ "$ACTOR" = "$OWNER" ] || fail "Gestartet von $ACTOR: nur $OWNER darf deployen." ;;
             schedule) ;;
+            push)
+              { echo "version=0.0.0-ci"; echo "latest=false"; echo "build-date=0"; } >> "$GITHUB_OUTPUT"
+              exit 0 ;;
             *) fail "Unerwarteter Auslöser: $EVENT" ;;
           esac
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] \
@@ -97,7 +104,7 @@ jobs:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 30
     concurrency:
-      group: deploy-image-arm64
+      group: ${{ github.event_name == 'push' && format('deploy-image-arm64-{0}', github.ref) || 'deploy-image-arm64' }}
       cancel-in-progress: false
     env:
       VERSION: ${{ needs.version.outputs.version }}
@@ -105,7 +112,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: refs/tags/${{ needs.version.outputs.version }}
+          ref: ${{ github.event_name == 'push' && github.sha || format('refs/tags/{0}', needs.version.outputs.version) }}
           persist-credentials: false
 
       - name: Commit ermitteln
@@ -163,6 +170,7 @@ jobs:
           check_env_version
 
       - name: Bei der Registry anmelden
+        if: github.event_name != 'push'
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: registry.der-taenzer.net
@@ -170,6 +178,7 @@ jobs:
           password: ${{ secrets.REGISTRY_PASSWORD }}
 
       - name: Image pushen
+        if: github.event_name != 'push'
         id: push
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
@@ -190,6 +199,7 @@ jobs:
           sbom: false
 
       - name: Zusammenfassung
+        if: github.event_name != 'push'
         env:
           DIGEST: ${{ steps.push.outputs.digest }}
           LATEST: ${{ needs.version.outputs.latest }}
@@ -206,7 +216,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     concurrency:
-      group: deploy-image-amd64
+      group: ${{ github.event_name == 'push' && format('deploy-image-amd64-{0}', github.ref) || 'deploy-image-amd64' }}
       cancel-in-progress: false
     env:
       VERSION: ${{ needs.version.outputs.version }}
@@ -214,7 +224,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: refs/tags/${{ needs.version.outputs.version }}
+          ref: ${{ github.event_name == 'push' && github.sha || format('refs/tags/{0}', needs.version.outputs.version) }}
           persist-credentials: false
 
       - name: Commit ermitteln
@@ -272,6 +282,7 @@ jobs:
           check_env_version
 
       - name: Bei der Registry anmelden
+        if: github.event_name != 'push'
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: registry.der-taenzer.net
@@ -279,6 +290,7 @@ jobs:
           password: ${{ secrets.REGISTRY_PASSWORD }}
 
       - name: Image pushen
+        if: github.event_name != 'push'
         id: push
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
@@ -299,6 +311,7 @@ jobs:
           sbom: false
 
       - name: Zusammenfassung
+        if: github.event_name != 'push'
         env:
           DIGEST: ${{ steps.push.outputs.digest }}
           LATEST: ${{ needs.version.outputs.latest }}
@@ -316,7 +329,7 @@ jobs:
     timeout-minutes: 30
     if: inputs.build_ws_mock == true
     concurrency:
-      group: deploy-ws-mock
+      group: ${{ github.event_name == 'push' && format('deploy-ws-mock-{0}', github.ref) || 'deploy-ws-mock' }}
       cancel-in-progress: false
     env:
       VERSION: ${{ needs.version.outputs.version }}
@@ -325,7 +338,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: refs/tags/${{ needs.version.outputs.version }}
+          ref: ${{ github.event_name == 'push' && github.sha || format('refs/tags/{0}', needs.version.outputs.version) }}
           persist-credentials: false
 
       - name: Commit ermitteln
@@ -380,6 +393,7 @@ jobs:
           wait_http http://127.0.0.1:8081/health 200
 
       - name: Bei der Registry anmelden
+        if: github.event_name != 'push'
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: registry.der-taenzer.net
@@ -387,6 +401,7 @@ jobs:
           password: ${{ secrets.REGISTRY_PASSWORD }}
 
       - name: Image pushen
+        if: github.event_name != 'push'
         id: push
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
@@ -407,6 +422,7 @@ jobs:
           sbom: false
 
       - name: Zusammenfassung
+        if: github.event_name != 'push'
         env:
           DIGEST: ${{ steps.push.outputs.digest }}
           LATEST: ${{ needs.version.outputs.latest }}
